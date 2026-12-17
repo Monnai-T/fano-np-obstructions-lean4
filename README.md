@@ -3,7 +3,7 @@
 This repository provides the complete Lean 4 formal verification suite (7 self-contained modules covering 17 core theorems and lemmas, zero `sorry` placeholders) accompanying the preprint archived on Zenodo:
 
 > **Multiplicity Dilution, Parseval Concentration, and Differential-Integral Obstructions for $\mathrm{NP}$ via Fano Product Spaces**  
-> Preprint (Zenodo): `https://doi.org/10.5281/zenodo.25302506`
+> Preprint (Zenodo): [https://doi.org/10.5281/zenodo.25302506](https://doi.org/10.5281/zenodo.25302506)
 
 ---
 

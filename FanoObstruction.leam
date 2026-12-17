@@ -1,0 +1,119 @@
+/-!
+# Formal Verification of Fano Gadget Character Sums, Selector & Cycle Bounds,
+# and Discrete Derivative Exposure in Lean 4
+# Accompanying: "Multiplicity Dilution, Parseval Concentration, and
+# Differential-Integral Obstructions for NP via Fano Product Spaces"
+-/
+
+namespace FanoObstructions
+
+/-- A 3-bit vector in F_2^3 represented as a triple of Booleans. -/
+abbrev Vec3 := Bool × Bool × Bool
+
+/-- Inner product modulo 2 on Vec3. -/
+def inner3 (a b : Vec3) : Bool :=
+  xor (a.1 && b.1) (xor (a.2.1 && b.2.1) (a.2.2 && b.2.2))
+
+/-- Character sign (-1)^b mapped to Int (+1 or -1). -/
+def charSign (b : Bool) : Int :=
+  if b then -1 else 1
+
+/-- The 7 non-zero elements of the Fano gadget F = F_2^3 \ {0}. -/
+def fanoGadget : List Vec3 :=
+  [ (true, false, false),
+    (false, true, false),
+    (false, false, true),
+    (true, true, false),
+    (true, false, true),
+    (false, true, true),
+    (true, true, true) ]
+
+/-- Sum of character signs over all 7 points of the Fano gadget F. -/
+def fanoCharSum (δ : Vec3) : Int :=
+  fanoGadget.foldl (fun acc x => acc + charSign (inner3 δ x)) 0
+
+/--
+**1. Lemma 2.1 (Fano Gadget Character Sum):**
+For every non-zero local mask δ ∈ F, ∑_{x ∈ F} (-1)^{⟨δ, x⟩} = -1.
+-/
+theorem fano_gadget_character_sum :
+    ∀ δ ∈ fanoGadget, fanoCharSum δ = -1 := by
+  decide
+
+/--
+**2. Theorem 3 Helper (1-Bit Leaf Selector Bound):**
+For every non-zero mask ω ∈ F, every 1-bit linear selector η ∈ F, and every target bit c ∈ {0,1},
+the unnormalized character sum restricted to {x ∈ F | ⟨η, x⟩ = c} has absolute value at most 4
+(corresponding to normalized amplitude ≤ 4/7).
+-/
+def fanoRestrictedCharSum (ω η : Vec3) (c : Bool) : Int :=
+  fanoGadget.foldl (fun acc x =>
+    if inner3 η x == c then acc + charSign (inner3 ω x) else acc) 0
+
+theorem fano_1bit_selector_bound :
+    ∀ ω ∈ fanoGadget, ∀ η ∈ fanoGadget, ∀ c : Bool,
+      Int.natAbs (fanoRestrictedCharSum ω η c) ≤ 4 := by
+  decide
+
+/--
+**3. Theorem 3 Helper (2-Bit Cycle Vertex Support Bound):**
+For any two distinct local selectors η₁, η₂ ∈ F (η₁ ≠ η₂),
+the number of points x ∈ F simultaneously satisfying ⟨η₁, x⟩ = 1 and ⟨η₂, x⟩ = 1
+is at most 2.
+-/
+def fanoTwoBitCount (η₁ η₂ : Vec3) : Nat :=
+  (fanoGadget.filter (fun x => inner3 η₁ x && inner3 η₂ x)).length
+
+theorem fano_2bit_cycle_support_bound :
+    ∀ η₁ ∈ fanoGadget, ∀ η₂ ∈ fanoGadget, η₁ ≠ η₂ →
+      fanoTwoBitCount η₁ η₂ ≤ 2 := by
+  decide
+
+/--
+**4. Theorem 4 Algebraic Core (Discrete Derivative Exposure):**
+Over F_2^n (represented as `List Bool` of equal length), for any affine parity map
+L(x) = ⟨δ, x⟩ ⊕ b, the discrete derivative D_v L(x) = L(x ⊕ v) ⊕ L(x) eliminates
+the constant bias b and input x, exposing ⟨δ, v⟩ identically.
+-/
+def innerList : List Bool → List Bool → Bool
+  | [], _ => false
+  | _, [] => false
+  | a :: as, b :: bs => xor (a && b) (innerList as bs)
+
+def xorList : List Bool → List Bool → List Bool
+  | [], _ => []
+  | _, [] => []
+  | a :: as, b :: bs => xor a b :: xorList as bs
+
+def affineParity (δ : List Bool) (b : Bool) (x : List Bool) : Bool :=
+  xor (innerList δ x) b
+
+theorem innerList_xor_distrib (δ x v : List Bool) (hx : x.length = δ.length) (hv : v.length = δ.length) :
+    innerList δ (xorList x v) = xor (innerList δ x) (innerList δ v) := by
+  induction δ generalizing x v with
+  | nil => simp [innerList]
+  | cons d ds ih =>
+    cases x with
+    | nil => simp at hx
+    | cons x0 xs =>
+      cases v with
+      | nil => simp at hv
+      | cons v0 vs =>
+        simp only [List.length_cons, Nat.succ.injEq] at hx hv
+        simp only [xorList, innerList]
+        rw [ih xs vs hx hv]
+        generalize innerList ds xs = a
+        generalize innerList ds vs = b
+        cases d <;> cases x0 <;> cases v0 <;> cases a <;> cases b <;> decide
+
+theorem discrete_derivative_parity_exposure
+    (δ x v : List Bool) (b : Bool)
+    (hx : x.length = δ.length) (hv : v.length = δ.length) :
+    xor (affineParity δ b (xorList x v)) (affineParity δ b x) = innerList δ v := by
+  unfold affineParity
+  rw [innerList_xor_distrib δ x v hx hv]
+  generalize innerList δ x = a
+  generalize innerList δ v = c
+  cases a <;> cases c <;> cases b <;> decide
+
+end FanoObstructions
